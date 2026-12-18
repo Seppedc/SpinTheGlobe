@@ -76,25 +76,37 @@ def add_lathe(col, root, name, profile, mat, segs=32, loc=(0, 0, 0)):
     return o
 
 
-def add_book(col, root, name, loc, thick, height, depth, cover_mat, page_mat, gold_mat, tilt_deg=0.0):
-    """Hardcover vintage book: outer cover, rounded spine facing -Y, recessed ivory pages, gold foil bands."""
-    parent = bpy.data.objects.new(name, None)
-    col.objects.link(parent)
-    parent.parent = root
-    parent.location = loc
-    parent.rotation_euler = (0.0, math.radians(tilt_deg), 0.0)
-
-    # Recessed ivory page block
-    add_uv_box(col, parent, name + '_Pages', (0.0, 0.004, height * 0.5), (thick * 0.80, depth * 0.92, height * 0.95), page_mat, bevel=0.001)
-    # Left & right boards
-    bt = thick * 0.11
-    add_uv_box(col, parent, name + '_BoardL', (-thick * 0.445, 0.0, height * 0.5), (bt, depth, height), cover_mat, bevel=0.0015)
-    add_uv_box(col, parent, name + '_BoardR', (thick * 0.445, 0.0, height * 0.5), (bt, depth, height), cover_mat, bevel=0.0015)
-    # Rounded spine facing front (-Y)
-    add_uv_box(col, parent, name + '_Spine', (0.0, -depth * 0.48, height * 0.5), (thick, 0.012, height), cover_mat, bevel=0.004)
-    # Two raised gold-foil spine bands
-    for fz in (0.24, 0.76):
-        add_uv_box(col, parent, f'{name}_Band_{int(fz * 100)}', (0.0, -depth * 0.488, height * fz), (thick * 0.96, 0.005, 0.008), gold_mat, bevel=0.001)
+def add_book(col, root, name, loc, thick, height, depth, cover_mat, page_mat, gold_mat, tilt_deg=0.0, flat=False):
+    """Hardcover vintage book baked directly under root (no intermediate Empty, avoids FBX 0.01 scale bug)."""
+    if flat:
+        # Horizontal stacked book: loc is bottom-center of stack layer
+        rot = Matrix.Rotation(math.radians(tilt_deg), 4, 'Z')
+        pivot = Vector(loc)
+        parts = [
+            ('_Pages', (0.0, 0.004, thick * 0.5), (height * 0.95, depth * 0.92, thick * 0.78), page_mat, 0.001),
+            ('_BoardB', (0.0, 0.0, thick * 0.06), (height, depth, thick * 0.12), cover_mat, 0.0015),
+            ('_BoardT', (0.0, 0.0, thick * 0.94), (height, depth, thick * 0.12), cover_mat, 0.0015),
+            ('_Spine', (0.0, -depth * 0.48, thick * 0.5), (height, 0.014, thick), cover_mat, 0.004),
+            ('_Band_24', (-height * 0.26, -depth * 0.49, thick * 0.5), (0.009, 0.006, thick * 0.94), gold_mat, 0.001),
+            ('_Band_76', (height * 0.26, -depth * 0.49, thick * 0.5), (0.009, 0.006, thick * 0.94), gold_mat, 0.001),
+        ]
+    else:
+        # Upright book: loc is bottom-center, spine faces -Y
+        rot = Matrix.Rotation(math.radians(tilt_deg), 4, 'Y')
+        pivot = Vector(loc)
+        bt = thick * 0.11
+        parts = [
+            ('_Pages', (0.0, 0.004, height * 0.5), (thick * 0.80, depth * 0.92, height * 0.95), page_mat, 0.001),
+            ('_BoardL', (-thick * 0.445, 0.0, height * 0.5), (bt, depth, height), cover_mat, 0.0015),
+            ('_BoardR', (thick * 0.445, 0.0, height * 0.5), (bt, depth, height), cover_mat, 0.0015),
+            ('_Spine', (0.0, -depth * 0.48, height * 0.5), (thick, 0.014, height), cover_mat, 0.004),
+            ('_Band_24', (0.0, -depth * 0.492, height * 0.24), (thick * 0.96, 0.006, 0.010), gold_mat, 0.001),
+            ('_Band_76', (0.0, -depth * 0.492, height * 0.76), (thick * 0.96, 0.006, 0.010), gold_mat, 0.001),
+        ]
+    for suffix, lpos, dim, mat, bevel in parts:
+        world_pos = pivot + (rot @ Vector(lpos))
+        eul = rot.to_euler()
+        add_uv_box(col, root, name + suffix, world_pos, dim, mat, bevel=bevel, rot=eul)
 
 
 def add_leaf_blade(col, root, name, loc, rot, scale, mat):
@@ -174,17 +186,22 @@ def build():
         add_uv_box(col, root, f'Shelf_{int(sz * 100)}', (0, 0, sz), (w - 0.08, d - 0.02, 0.038), wood, bevel=0.004)
         add_uv_box(col, root, f'ShelfLip_{int(sz * 100)}', (0, -d * 0.47, sz), (w - 0.06, 0.022, 0.052), wood, bevel=0.005)
 
-    # Top shelf (z=2.50): Vintage hardcover books with gold spine bands
-    top_z = 2.505
+    # Top shelf (z=2.50): Vintage hardcover books with gold spine bands + right-side horizontal stack
+    top_z = 2.502
     books_top = [
-        (-0.27, 0.056, 0.34, 0.17, 0, 0.0),
-        (-0.21, 0.048, 0.31, 0.16, 1, 0.0),
-        (-0.15, 0.060, 0.36, 0.17, 2, 0.0),
-        (-0.09, 0.044, 0.29, 0.15, 3, 0.0),
-        (-0.02, 0.054, 0.33, 0.16, 0, -9.0),
+        (-0.27, 0.058, 0.35, 0.18, 0, 0.0),
+        (-0.21, 0.050, 0.31, 0.17, 1, 0.0),
+        (-0.15, 0.062, 0.37, 0.18, 2, 0.0),
+        (-0.085, 0.048, 0.29, 0.16, 3, 0.0),
+        (-0.025, 0.056, 0.34, 0.17, 0, 0.0),
+        (0.042, 0.052, 0.32, 0.17, 2, -11.0),
     ]
     for i, (bx, bw, bh, bd, ci, tilt) in enumerate(books_top):
         add_book(col, root, f'Book_Top_{i}', (bx, -0.02, top_z), bw, bh, bd, covers[ci], pages, gold, tilt)
+    # Horizontal stacked pair on right side of top shelf (like concept art!)
+    add_book(col, root, 'Book_TopStack_0', (0.20, -0.02, top_z), 0.056, 0.25, 0.18, covers[1], pages, gold, tilt_deg=4.0, flat=True)
+    add_book(col, root, 'Book_TopStack_1', (0.19, -0.025, top_z + 0.056), 0.048, 0.22, 0.16, covers[3], pages, gold, tilt_deg=-6.0, flat=True)
+    add_book(col, root, 'Book_TopStack_2', (0.20, -0.02, top_z + 0.104), 0.044, 0.20, 0.15, covers[0], pages, gold, tilt_deg=8.0, flat=True)
 
     # Middle shelf (z=1.685): Detailed vintage hexagonal brass cage lantern
     lz = 1.685
@@ -234,17 +251,26 @@ def build():
     ]):
         add_book(col, root, f'Book_Low_{i}', (bx, -0.02, hz), bw, bh, 0.17, covers[ci], pages, gold, 0.0)
 
-    # Trailing botanical ivy vine draping gracefully down the top-left corner
-    for i in range(18):
-        t = i / 17.0
-        vx = -0.31 + math.sin(i * 1.15) * 0.065
-        vy = -0.128 - math.cos(i * 0.9) * 0.015
-        vz = 2.52 - t * 0.92
-        yaw = (i % 2 * 2 - 1) * math.radians(38 + (i * 13) % 25)
-        pitch = math.radians(-18 + math.sin(i) * 16)
-        roll = math.radians((i % 3 - 1) * 14)
-        sc = 0.85 + 0.45 * (1.0 - t * 0.5)
-        add_leaf_blade(col, root, f'Ivy_Leaf_{i:02d}', (vx, vy, vz), (pitch, roll, yaw), sc, ivy)
+    # Lush double trailing botanical ivy vines draping down the front-left opening (facing camera)
+    ivy_strands = [
+        # (x_base, length, sway_amp, phase, leaf_count)
+        (-0.23, 1.12, 0.068, 0.0, 26),
+        (-0.15, 0.68, 0.045, 1.7, 16),
+    ]
+    leaf_idx = 0
+    for s_idx, (x_base, length, sway_amp, phase, count) in enumerate(ivy_strands):
+        for i in range(count):
+            t = i / max(1, count - 1)
+            vx = x_base + math.sin(i * 1.15 + phase) * sway_amp
+            vy = -0.132 - math.cos(i * 0.85 + phase) * 0.018
+            vz = 2.52 - t * length
+            yaw = (i % 2 * 2 - 1) * math.radians(36 + (i * 17) % 30)
+            # Tilt blades steeply downward & slightly toward camera (-Y) so they catch light & read clearly
+            pitch = math.radians(-68 + math.sin(i * 1.3 + phase) * 18)
+            roll = math.radians((i % 3 - 1) * 16)
+            sc = 1.25 + 0.55 * (1.0 - t * 0.45)
+            add_leaf_blade(col, root, f'Ivy_Leaf_{leaf_idx:02d}', (vx, vy, vz), (pitch, roll, yaw), sc, ivy)
+            leaf_idx += 1
 
     source = Path(__file__).read_text(encoding='utf-8-sig')
     (OUT / 'build_asset.py').write_text(source, encoding='utf-8')

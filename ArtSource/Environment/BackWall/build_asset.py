@@ -347,6 +347,53 @@ def build():
                 collection, root, wood, bevel=0.003, segments=2,
             )
 
+    # Camera-visible upper picture rail / crown frieze (z_b = 2.20..2.31 -> Unity Y = 4.43..4.69)
+    # Frames the top of the office wall cleanly above both WorldMapFrame (Y<=4.50) and Hoop Score (Y~3.47).
+    picture_rail_profile = [
+        (-0.040, 2.195),
+        (-0.058, 2.195),
+        (-0.066, 2.208),
+        (-0.066, 2.226),
+        (-0.084, 2.244),
+        (-0.098, 2.266),
+        (-0.114, 2.286),
+        (-0.118, 2.318),
+        (-0.040, 2.318),
+    ]
+    make_profile_extrusion_x('Wall_PictureRail_Crown', picture_rail_profile, -3.0, 3.0, collection, root, wood, uv_scale=0.7)
+
+    # Right-wall framing pilasters flanking the banker's lamp & basketball hoop cleanly:
+    # WorldMapFrame right edge is X=4.20 (x_b=1.80); Hoop spans X=5.43..6.48 (x_b=2.33..2.78).
+    for r_idx, px in enumerate((1.88, 2.90)):
+        # Tall paneled mahogany pilaster shaft from chair rail (1.168) to picture rail crown (2.195)
+        make_beveled_box(
+            f'RightWall_Pilaster_{r_idx}_Shaft',
+            (px, -0.066, 1.682),
+            (0.118, 0.052, 1.028),
+            collection, root, wood, bevel=0.004, segments=2,
+        )
+        # Raised inset face with chamfered highlight
+        make_beveled_box(
+            f'RightWall_Pilaster_{r_idx}_Inset',
+            (px, -0.092, 1.682),
+            (0.062, 0.012, 0.870),
+            collection, root, inset, bevel=0.002, segments=2,
+        )
+        # Base plinth resting on chair rail
+        make_beveled_box(
+            f'RightWall_Pilaster_{r_idx}_Base',
+            (px, -0.078, 1.198),
+            (0.138, 0.076, 0.064),
+            collection, root, wood, bevel=0.004, segments=2,
+        )
+        # Stepped capital meeting picture rail crown
+        make_beveled_box(
+            f'RightWall_Pilaster_{r_idx}_Cap',
+            (px, -0.082, 2.164),
+            (0.144, 0.084, 0.064),
+            collection, root, wood, bevel=0.004, segments=2,
+        )
+
     bpy.context.view_layer.update()
 
     # Embed generator source in .blend
