@@ -126,7 +126,13 @@ def add_leaf_blade(col, root, name, loc, rot, scale, mat):
     ]
     me = bpy.data.meshes.new(name + '_Mesh')
     me.from_pydata([(v[0] * scale, v[1] * scale, v[2] * scale) for v in verts], [], faces)
-    me.uv_layers.new(name='UVMap')
+    uv_layer = me.uv_layers.new(name='UVMap')
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            u = (co.x / (0.044 * scale)) + 0.5
+            v = -co.y / (0.056 * scale)
+            uv_layer.data[li].uv = (u, v)
     for p in me.polygons:
         p.use_smooth = True
     me.update()
@@ -158,13 +164,13 @@ def build():
     lantern_glow = make_mat('OB_LanternAmber', (1.0, 0.72, 0.28), rough=0.18, emission=(1.0, 0.66, 0.22), emit_str=4.5)
     glass = make_mat('OB_ClearGlass', (0.86, 0.93, 0.96), rough=0.06, trans=0.92)
     sand = make_mat('OB_GoldenSand', (0.76, 0.60, 0.34), rough=0.88)
-    pages = make_mat('OB_BookPages', (0.78, 0.71, 0.56), rough=0.84)
-    ivy = make_mat('OB_IvyLeaf', (0.11, 0.22, 0.09), rough=0.54)
+    pages = make_mat('OB_BookPages', (0.58, 0.50, 0.37), rough=0.86)
+    ivy = make_mat('OB_IvyLeaf', (0.08, 0.17, 0.06), rough=0.58)
     covers = [
-        make_mat('OB_Book_Oxblood', (0.28, 0.075, 0.068), rough=0.62),
-        make_mat('OB_Book_Forest', (0.10, 0.17, 0.11), rough=0.64),
-        make_mat('OB_Book_Navy', (0.08, 0.12, 0.22), rough=0.62),
-        make_mat('OB_Book_Chestnut', (0.26, 0.14, 0.07), rough=0.58),
+        make_mat('OB_Book_Oxblood', (0.18, 0.042, 0.036), rough=0.66),
+        make_mat('OB_Book_Forest', (0.055, 0.11, 0.062), rough=0.68),
+        make_mat('OB_Book_Navy', (0.045, 0.072, 0.14), rough=0.66),
+        make_mat('OB_Book_Chestnut', (0.16, 0.082, 0.038), rough=0.62),
     ]
 
     # Exact cabinet dimensions matching DetectiveOffice gap (width=0.80m, height=3.22m, depth=0.24m)

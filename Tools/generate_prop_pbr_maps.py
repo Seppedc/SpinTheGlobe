@@ -78,39 +78,39 @@ def generate_case_folder():
 
     # Subtle horizontal fold crease lines (near top/mid/bottom of folder)
     creases = np.zeros((S, S), dtype=np.float32)
-    for cy, width, depth in [(0.16, 0.012, 0.14), (0.52, 0.009, 0.08), (0.84, 0.011, 0.10)]:
+    for cy, width, depth in [(0.16, 0.010, 0.24), (0.52, 0.008, 0.16), (0.84, 0.010, 0.18)]:
         d = np.abs(((yy - cy + 0.5) % 1.0) - 0.5)
-        wavy = 0.0025 * (broad - 0.5)
+        wavy = 0.0022 * (broad - 0.5)
         band = np.exp(-((d + wavy) / width) ** 2)
         creases += band * depth
-    # Diagonal faint corner crease
+    # Diagonal corner crease
     diag = np.abs(((xx * 0.7 + yy * 0.7 - 0.25 + 0.5) % 1.0) - 0.5)
-    creases += np.exp(-(diag / 0.008) ** 2) * 0.06
+    creases += np.exp(-(diag / 0.007) ** 2) * 0.12
 
     # Gentle edge aging / coffee stain ring
     dist_center = np.sqrt((xx - 0.68) ** 2 + (yy - 0.34) ** 2)
     ring = np.exp(-((dist_center - 0.13) / 0.016) ** 2) * 0.085
 
-    # Combine into aged manila cardstock albedo (warm muted buff, NOT neon orange)
-    val = 0.90 + (broad - 0.5) * 0.16 + (med - 0.5) * 0.09 + (fine - 0.5) * 0.06
-    val -= creases * 0.48
+    # Combine into aged taupe-manila cardstock albedo (matches moody noir concept art)
+    val = 0.86 + (broad - 0.5) * 0.18 + (med - 0.5) * 0.09 + (fine - 0.5) * 0.05
+    val -= creases * 0.42
     val -= ring * 0.65
     val -= speck_dark
     val += speck_light
-    val = np.clip(val, 0.45, 1.05)
+    val = np.clip(val, 0.40, 1.02)
 
-    # Rich vintage manila RGB
-    base_rgb = np.array([0.74, 0.62, 0.44], dtype=np.float32)
-    aged_rgb = np.array([0.56, 0.44, 0.29], dtype=np.float32)
-    stain_w = np.clip((0.5 - broad) * 0.7 + ring * 2.2 + creases * 1.4, 0.0, 1.0)[..., None]
-    col = base_rgb[None, None, :] * (1.0 - stain_w * 0.45) + aged_rgb[None, None, :] * (stain_w * 0.45)
+    # Desaturated vintage taupe-manila RGB (less peach/orange under warm banker's lamp)
+    base_rgb = np.array([0.66, 0.57, 0.43], dtype=np.float32)
+    aged_rgb = np.array([0.48, 0.39, 0.28], dtype=np.float32)
+    stain_w = np.clip((0.5 - broad) * 0.75 + ring * 2.2 + creases * 1.4, 0.0, 1.0)[..., None]
+    col = base_rgb[None, None, :] * (1.0 - stain_w * 0.48) + aged_rgb[None, None, :] * (stain_w * 0.48)
     col *= val[..., None]
     img_base = Image.fromarray(np.clip(col * 255.0, 0, 255).astype(np.uint8), mode="RGB")
     img_base.save(CASE_TEX / "CaseFolder_BaseColor.png")
 
-    # Heightmap for normal: fiber relief + subtle paper grain + crisp fold creases
-    height = 0.35 * med + 0.40 * fine + 0.25 * fiber_streaks - creases * 0.95
-    img_norm = Image.fromarray(height_to_normal(height, strength=3.4), mode="RGB")
+    # Heightmap for normal: toned-down grain so crisp fold creases actually read under grazing light
+    height = 0.22 * med + 0.18 * fine + 0.15 * fiber_streaks - creases * 3.2
+    img_norm = Image.fromarray(height_to_normal(height, strength=4.2), mode="RGB")
     img_norm.save(CASE_TEX / "CaseFolder_Normal.png")
     print(f"Saved CaseFolder maps to {CASE_TEX}")
 

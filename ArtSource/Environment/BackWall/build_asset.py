@@ -316,20 +316,24 @@ def build():
             )
 
         # Subtle vertical wall pilasters on upper plaster wall (frame bay edges cleanly)
+        # Terminated cleanly under Wall_PictureRail_Crown (Z=2.195) so nothing pierces the crown frieze.
+        # Skip Bay_03 right-edge pilaster (bay==3, side_idx==1) because RightWall_Pilaster_1 (px=2.90) replaces it cleanly.
         for side_idx, dx in enumerate((-0.96, 0.96)):
+            if bay == 3 and side_idx == 1:
+                continue
             px = x + dx
-            # Pilaster shaft
+            # Pilaster shaft (Z = 1.168..2.195)
             make_beveled_box(
                 f'{prefix}_Pilaster_{side_idx}_Shaft',
-                (px, -0.056, 2.002),
-                (0.076, 0.036, 1.668),
+                (px, -0.056, 1.6815),
+                (0.076, 0.036, 1.027),
                 collection, root, wood, bevel=0.002, segments=2,
             )
             # Subtle recessed vertical flute inset strip on the pilaster face
             make_beveled_box(
                 f'{prefix}_Pilaster_{side_idx}_Inset',
-                (px, -0.073, 2.002),
-                (0.036, 0.008, 1.480),
+                (px, -0.073, 1.6815),
+                (0.036, 0.008, 0.865),
                 collection, root, shadow, bevel=0.001, segments=1,
             )
             # Pilaster base plinth resting cleanly on chair rail
@@ -339,11 +343,11 @@ def build():
                 (0.080, 0.050, 0.058),
                 collection, root, wood, bevel=0.003, segments=2,
             )
-            # Pilaster stepped capital meeting crown molding
+            # Pilaster stepped capital meeting Wall_PictureRail_Crown underside cleanly
             make_beveled_box(
                 f'{prefix}_Pilaster_{side_idx}_Cap',
-                (px, -0.066, 2.812),
-                (0.080, 0.054, 0.048),
+                (px, -0.066, 2.164),
+                (0.080, 0.054, 0.062),
                 collection, root, wood, bevel=0.003, segments=2,
             )
 
